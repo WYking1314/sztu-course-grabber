@@ -1,6 +1,6 @@
 {
   "name": "sztu-course-grabber",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "深圳技术大学 强智教务系统 公选课实时蹲课/抢课工具（按类别选择 + 邮件通知 + 定时抓取 + 课程表）",

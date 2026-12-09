@@ -43,6 +43,19 @@ function openBrowser(url) {
   } catch (e) { /* ignore */ }
 }
 
+// 判断某个地址上是否已经有本程序在运行
+async function probeServer(url) {
+  try {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 3000);
+    const r = await fetch(url + 'api/state', { signal: ac.signal });
+    clearTimeout(t);
+    return r.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function startUi(opts = {}) {
   // 任何未捕获的异常都只记录、不让进程退出：
   // 否则网页端会看到 "Failed to fetch"（本地服务已挂）
@@ -732,12 +745,30 @@ export async function startUi(opts = {}) {
     });
   });
 
-  await new Promise((resolve, reject) => {
-    server.on('error', reject);
-    server.listen(cfg.uiPort, '127.0.0.1', resolve);
-  });
-
   const url = 'http://127.0.0.1:' + cfg.uiPort + '/';
+  try {
+    await new Promise((resolve, reject) => {
+      server.on('error', reject);
+      server.listen(cfg.uiPort, '127.0.0.1', resolve);
+    });
+  } catch (e) {
+    if (e && e.code === 'EADDRINUSE') {
+      const alive = await probeServer(url);
+      if (alive) {
+        logLine('sys', '服务已经在运行：' + url);
+        logLine('sys', '已为你打开浏览器。若要重启，请先双击 stop.bat 再启动。');
+        if (cfg.autoOpenBrowser !== false) openBrowser(url);
+        try { server.close(); } catch (e2) { /* ignore */ }
+        return { server: null, state: state, url: url, alreadyRunning: true };
+      }
+      logLine('err', '端口 ' + cfg.uiPort + ' 已被其他程序占用，无法启动。');
+      logLine('err', '换一个端口即可，例如：node src/cli.mjs ui --port 8788');
+      try { server.close(); } catch (e2) { /* ignore */ }
+      process.exitCode = 1;
+      return { server: null, state: state, url: url, failed: true };
+    }
+    throw e;
+  }
   logLine('sys', '蹲课控制台已启动: ' + url);
   logLine('sys', '教务系统: ' + cfg.baseUrl);
   scheduler.start();
