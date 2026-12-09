@@ -11,7 +11,7 @@ const outRoot = path.join(root, 'dist');
 const dest = path.join(outRoot, folder);
 
 const FILES = [
-  'package.json', 'README.md', 'LICENSE', 'config.example.json', '.gitignore',
+  'package.json', 'README.md', 'LICENSE', 'AUTHORS.md', 'config.example.json', '.gitignore',
   'ui.html', 'selftest.mjs',
   'start-ui.bat', 'start-background.bat', 'start-watch.bat', 'stop.bat', 'login.bat', 'sso-login.bat',
   'start-ui.sh', 'start-background.sh', 'stop.sh',
