@@ -1,0 +1,53 @@
+{
+  "baseUrl": "https://jwxt.sztu.edu.cn",
+  "account": "",
+  "loginMethod": "sms",
+  "ssoEntry": "portal",
+  "portalUrl": "https://home.sztu.edu.cn/bmportal/index.portal",
+  "ssoChainCode": "",
+  "strictSSL": false,
+  "pollIntervalMs": 1000,
+  "minIntervalMs": 300,
+  "jitterRatio": 0.15,
+  "requestTimeoutMs": 15000,
+  "maxConcurrentEnroll": 3,
+  "listPageSize": 999,
+  "uiPort": 8787,
+  "autoOpenBrowser": true,
+  "dryRun": false,
+  "savePassword": false,
+  "notify": {
+    "sound": true,
+    "webhookUrl": ""
+  },
+  "email": {
+    "enabled": false,
+    "smtpHost": "smtp.qq.com",
+    "smtpPort": 465,
+    "secure": true,
+    "user": "",
+    "pass": "",
+    "from": "",
+    "to": "",
+    "strictSSL": false,
+    "notifyOnError": false,
+    "timeoutMs": 25000
+  },
+  "endpoints": {
+    "home": "/jsxsd/",
+    "captcha": "/jsxsd/verifycode.servlet",
+    "login": "/jsxsd/xk/LoginToXk",
+    "entry": "/jsxsd/xsxkkc/comeInGgxxkxk",
+    "list": "/jsxsd/xsxkkc/xsxkGgxxkxk",
+    "enroll": "/jsxsd/xsxkkc/ggxxkxkOper"
+  },
+  "listExtraQuery": {
+    "sfym": "false",
+    "sfct": "false",
+    "sfxx": "true",
+    "szjylb": "",
+    "skls": "",
+    "skxq": "",
+    "skjc": ""
+  }
+}

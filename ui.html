@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SZTU 公选课 · 实时蹲课系统</title>
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; background:#0f1720; color:#e6edf3; font-size:13px; }
+header { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; background:#151f2b; border-bottom:1px solid #24313f; position:sticky; top:0; z-index:20; }
+.brand { font-size:16px; font-weight:700; letter-spacing:.5px; }
+.brand span { color:#38bdf8; }
+.status { display:flex; align-items:center; gap:8px; }
+.pill { padding:3px 10px; border-radius:20px; font-size:12px; border:1px solid #2c3a4a; background:#1b2733; }
+.pill.on { background:#0d3524; border-color:#1f7a4d; color:#4ade80; }
+.pill.off { background:#3a1a1d; border-color:#7a2b31; color:#f87171; }
+.pill.gray { color:#93a4b5; }
+.btn { background:#1f2c3a; color:#dbe7f3; border:1px solid #33465a; border-radius:6px; padding:5px 12px; cursor:pointer; font-size:12px; }
+.btn:hover { background:#26374a; }
+.btn.primary { background:#0369a1; border-color:#0284c7; color:#fff; }
+.btn.primary:hover { background:#0284c7; }
+.btn.danger { background:#7f1d1d; border-color:#991b1b; color:#fecaca; }
+.btn.danger:hover { background:#991b1b; }
+.btn.ghost { background:transparent; }
+main { display:flex; gap:12px; padding:12px; align-items:flex-start; }
+.panel { background:#151f2b; border:1px solid #24313f; border-radius:10px; }
+.list-panel { flex:1 1 auto; min-width:0; overflow:hidden; }
+.side { width:380px; flex:0 0 380px; padding:12px; position:sticky; top:62px; max-height:calc(100vh - 80px); display:flex; flex-direction:column; }
+.toolbar { display:flex; gap:8px; align-items:center; padding:10px 12px; border-bottom:1px solid #24313f; flex-wrap:wrap; }
+.toolbar input[type=text], .toolbar input:not([type]) { flex:1 1 220px; }
+input, select { background:#0e1720; border:1px solid #2c3a4a; color:#e6edf3; border-radius:6px; padding:6px 9px; font-size:12px; outline:none; }
+input:focus { border-color:#0284c7; }
+.chk { display:flex; align-items:center; gap:5px; color:#93a4b5; white-space:nowrap; }
+.meta { color:#64748b; font-size:12px; }
+.courses { max-height:calc(100vh - 160px); overflow:auto; padding:8px 10px 20px; }
+.cat { border:1px solid #223040; border-radius:8px; margin-bottom:10px; overflow:hidden; }
+.cathead { display:flex; align-items:center; gap:8px; padding:8px 10px; background:#1a2634; cursor:pointer; user-select:none; }
+.catname { font-weight:700; color:#7dd3fc; }
+.catcount { color:#64748b; font-size:12px; margin-left:auto; }
+.catbody { padding:4px 8px 8px; }
+.row { display:grid; grid-template-columns: 22px minmax(120px,1.6fr) 78px minmax(70px,0.8fr) minmax(120px,1.4fr) 66px 58px; gap:8px; align-items:center; padding:6px 8px; border-radius:6px; border:1px solid transparent; }
+.row:hover { background:#1a2432; }
+.row.sel { background:#132a3a; border-color:#0e7490; }
+.row > div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.c-name { font-weight:600; }
+.c-code, .c-teacher, .c-time, .c-xk { color:#93a4b5; font-size:12px; }
+.c-xk { text-align:right; }
+.badge-remain { text-align:center; font-weight:700; border-radius:4px; padding:2px 4px; font-size:12px; }
+.badge-remain.green { background:#0d3524; color:#4ade80; }
+.badge-remain.red { background:#3a1a1d; color:#f87171; }
+.badge-remain.gray { background:#24313f; color:#94a3b8; }
+.empty { color:#64748b; padding:30px; text-align:center; }
+.side h3 { margin:6px 0 8px; font-size:13px; color:#cbd5e1; display:flex; align-items:center; gap:8px; }
+.badge { background:#0369a1; color:#fff; border-radius:10px; padding:1px 8px; font-size:11px; }
+.targets { overflow:auto; max-height:190px; border:1px solid #223040; border-radius:8px; padding:6px; }
+.titem { display:flex; align-items:center; gap:6px; padding:5px 6px; border-radius:5px; }
+.titem:hover { background:#1a2432; }
+.titem .tn { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.titem.done .tn { color:#4ade80; }
+.titem .rm { cursor:pointer; color:#f87171; padding:0 4px; }
+.ctrl { display:flex; gap:6px; align-items:center; margin:10px 0; flex-wrap:wrap; }
+.ctrl input[type=number] { width:78px; }
+.stat { font-size:12px; color:#93a4b5; line-height:1.7; border:1px solid #223040; border-radius:8px; padding:8px; margin-bottom:10px; }
+.stat b { color:#e6edf3; }
+.logs { flex:1; min-height:150px; overflow:auto; background:#0b1219; border:1px solid #223040; border-radius:8px; padding:8px; font-family:Consolas, monospace; font-size:11.5px; line-height:1.6; }
+.logs div { white-space:pre-wrap; word-break:break-all; }
+.l-ok { color:#4ade80; } .l-warn { color:#facc15; } .l-err { color:#f87171; } .l-sys { color:#c084fc; } .l-info { color:#94a3b8; } .l-debug { color:#9fb3c8; } .l-good { color:#4ade80; font-weight:700; }
+.debugbar { display:none; align-items:center; gap:10px; padding:7px 12px; background:#4a2c00; border-bottom:1px solid #92400e; color:#fbbf24; font-size:12px; }
+.debugbar b { background:#b45309; color:#fff; padding:1px 7px; border-radius:4px; }
+.ttwarn { display:none; margin-bottom:8px; padding:7px 10px; background:#4a2c00; border:1px solid #92400e; border-radius:6px; color:#fbbf24; font-size:12px; line-height:1.5; }
+.ttwrap { overflow:auto; max-height:64vh; border:1px solid #24313f; border-radius:8px; }
+table.tt { border-collapse:collapse; width:100%; table-layout:fixed; }
+table.tt th, table.tt td { border:1px solid #24313f; padding:3px 4px; vertical-align:top; font-size:12px; }
+table.tt thead th { background:#1a2634; color:#7dd3fc; font-weight:600; position:sticky; top:0; z-index:2; }
+table.tt td.tt-time { background:#16212c; color:#93a4b5; font-size:11px; line-height:1.45; width:96px; }
+table.tt td { height:58px; }
+.tt-course { background:#0b4f6c; border:1px solid #0284c7; border-radius:5px; padding:2px 5px; margin-bottom:3px; }
+.tt-course b { display:block; color:#e0f2fe; font-size:11.5px; line-height:1.3; word-break:break-all; }
+.tt-course small { display:block; color:#7dd3fc; font-size:10.5px; line-height:1.3; }
+.tt-course.dim { opacity:.3; }
+.tt-week-empty { color:#374151; text-align:center; font-size:11px; }
+.tabs { display:flex; gap:6px; margin-bottom:6px; }
+.tab { flex:1; text-align:center; padding:7px 8px; border-radius:7px; background:#0e1720; border:1px solid #2c3a4a; color:#93a4b5; cursor:pointer; font-size:12.5px; }
+.tab:hover { background:#16212c; }
+.tab.active { background:#0b4f6c; border-color:#0284c7; color:#e0f2fe; font-weight:700; }
+.hint { color:#64748b; font-size:11.5px; line-height:1.6; }
+.modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; z-index:100; }
+.modal-box { background:#151f2b; border:1px solid #2c3a4a; border-radius:12px; padding:20px; width:360px; display:flex; flex-direction:column; gap:10px; }
+.modal-box h3 { margin:0 0 4px; }
+.modal-box label { display:flex; flex-direction:column; gap:4px; color:#93a4b5; font-size:12px; }
+.caprow { display:flex; gap:8px; align-items:center; }
+.caprow img { height:42px; border-radius:6px; background:#fff; cursor:pointer; }
+.msg { min-height:18px; color:#f87171; font-size:12px; }
+.modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+::-webkit-scrollbar { width:9px; height:9px; }
+::-webkit-scrollbar-thumb { background:#2c3a4a; border-radius:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">SZTU <span>公选课</span> · 实时蹲课系统</div>
+  <div class="status">
+    <span id="sessionPill" class="pill off">未登录</span>
+    <span id="roundPill" class="pill gray">未运行</span>
+    <button id="btnTt" class="btn">课程表</button>
+    <button id="btnHist" class="btn">历史记录</button>
+    <button id="btnSched" class="btn">定时抓取</button>
+    <button id="btnMail" class="btn">邮件通知</button>
+    <button id="btnLogin" class="btn primary">登录教务</button>
+    <button id="btnLogout" class="btn ghost" style="display:none">退出登录</button>
+  </div>
+</header>
+<main>
+  <section class="panel list-panel">
+    <div id="debugBar" class="debugbar">
+      <b>调试模式</b><span id="debugInfo"></span>
+      <button id="btnLive" class="btn" style="margin-left:auto;padding:3px 10px">回到实时数据</button>
+    </div>
+    <div class="toolbar">
+      <select id="xkType" title="选课类别">
+        <option value="ggxxk">公选课选课</option>
+        <option value="bxqjhxk">本学期计划选课</option>
+      </select>
+      <input id="search" placeholder="搜索课程名称 / 课程号 / 教师 / 类别">
+      <label class="chk"><input type="checkbox" id="onlyAvail"> 只看有名额</label>
+      <button id="btnRefresh" class="btn">刷新课程</button>
+      <span id="listMeta" class="meta"></span>
+    </div>
+    <div id="courses" class="courses"><div class="empty">请先登录教务系统，然后点击“刷新课程”</div></div>
+  </section>
+  <aside class="panel side">
+    <h3>蹲课清单 <span id="countSel" class="badge">0</span></h3>
+    <div id="targets" class="targets"><div class="empty" style="padding:12px">尚未选择课程</div></div>
+    <div class="ctrl">
+      <label class="chk">间隔(ms) <input id="interval" type="number" min="300" step="100" value="1000"></label>
+      <button id="btnStart" class="btn primary">开始蹲课</button>
+      <button id="btnStop" class="btn danger">停止</button>
+    </div>
+    <div id="stat" class="stat">等待开始…</div>
+    <h3>实时日志
+      <button id="btnCopyLog" class="btn ghost" style="margin-left:auto;font-size:11px;padding:2px 8px">复制诊断日志</button>
+      <button id="btnDownloadLog" class="btn ghost" style="font-size:11px;padding:2px 8px">下载日志</button>
+    </h3>
+    <div id="logPathHint" class="hint" style="margin:-4px 0 6px"></div>
+    <div id="logs" class="logs"></div>
+  </aside>
+</main>
+
+<div id="modal" class="modal" style="display:none">
+  <div class="modal-box">
+    <h3>登录学校统一认证</h3>
+    <div class="tabs">
+      <div class="tab active" id="tabSms">手机验证码登录</div>
+      <div class="tab" id="tabSso">账号密码登录</div>
+      <div class="tab" id="tabPwd" style="display:none">本地密码登录</div>
+    </div>
+    <div id="paneSso" style="display:none">
+      <label>学号（统一身份认证账号）<input id="ssoAcc" autocomplete="username" placeholder="你的学号"></label>
+      <label>密码<input id="ssoPwd" type="password" autocomplete="current-password" placeholder="与学校网上办事大厅同一密码"></label>
+      <div class="caprow" id="ssoCapRow" style="display:none">
+        <input id="ssoCaptcha" maxlength="8" placeholder="请输入右侧图形验证码" style="flex:1">
+        <img id="ssoCapImg" alt="图形验证码" title="点击刷新">
+      </div>
+      <div class="hint">走学校统一身份认证 auth.sztu.edu.cn，账号密码与网上办事大厅一致。<br><b>本校只启用了「用户名密码」认证，手机验证码登录并未开通</b>，所以界面上已移除。</div>
+      <div id="ssoMsg" class="msg"></div>
+    </div>
+    <div id="paneSms">
+      <label>学号<input id="smsAcc" autocomplete="username" placeholder="你的学号"></label>
+      <label>短信验证码</label>
+      <div class="caprow">
+        <input id="smsCode" maxlength="8" placeholder="手机收到的验证码" style="flex:1">
+        <button id="btnSendSms" class="btn primary" style="white-space:nowrap">发送验证码</button>
+      </div>
+      <div class="caprow" id="smsCapRow" style="display:none">
+        <input id="smsCaptcha" maxlength="8" placeholder="请输入右侧图形验证码" style="flex:1">
+        <img id="smsCapImg" alt="图形验证码" title="点击刷新">
+      </div>
+      <div class="hint">走学校统一身份认证门户（home.sztu.edu.cn）的短信登录，验证码发到你绑定在学校系统的手机。<br>登录成功后会自动把教务系统会话带回来。</div>
+      <div id="smsMsg" class="msg"></div>
+    </div>
+    <div id="panePwd" style="display:none">
+      <label>账号（学号/工号）<input id="acc" autocomplete="username"></label>
+      <label>密码<input id="pwd" type="password" autocomplete="current-password"></label>
+      <label>图形验证码<input id="code" maxlength="6" placeholder="请输入下图字符"></label>
+      <div class="caprow">
+        <img id="cap" alt="验证码" title="点击刷新">
+        <button id="btnCap" class="btn ghost">换一张</button>
+      </div>
+      <div class="hint">这是教务系统本地的账号密码登录，部分账号可能无法使用。</div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="btnCancel" class="btn ghost">取消</button>
+      <button id="btnDoLoginSms" class="btn primary">登录</button>
+      <button id="btnDoLoginSso" class="btn primary" style="display:none">登录</button>
+      <button id="btnDoLoginPwd" class="btn primary" style="display:none">登录</button>
+    </div>
+  </div>
+</div>
+
+<div id="mailModal" class="modal" style="display:none">
+  <div class="modal-box" style="width:430px">
+    <h3>邮件通知设置</h3>
+    <label class="chk" style="color:#e6edf3"><input type="checkbox" id="mailEnabled"> 抢到课程后发送邮件通知</label>
+    <label>SMTP 服务器<input id="mailHost" placeholder="例如 smtp.qq.com / smtp.163.com"></label>
+    <div class="caprow">
+      <label style="flex:1">端口<input id="mailPort" type="number" value="465"></label>
+      <label class="chk" style="margin-top:18px"><input type="checkbox" id="mailSecure" checked> 使用 SSL</label>
+    </div>
+    <label>发件邮箱账号<input id="mailUser" placeholder="you@qq.com"></label>
+    <label>邮箱授权码 / 密码<input id="mailPass" type="password" placeholder="邮箱授权码 / 密码"></label>
+    <label>收件邮箱（多个用逗号分隔）<input id="mailTo" placeholder="you@qq.com"></label>
+    <label class="chk"><input type="checkbox" id="mailOnError"> 会话过期等异常也发邮件</label>
+    <div class="hint">QQ/163 邮箱请使用「授权码」而不是登录密码；端口 465 选 SSL，587 不勾选 SSL（自动 STARTTLS）。</div>
+    <div id="mailMsg" class="msg"></div>
+    <div class="modal-actions">
+      <button id="btnMailTest" class="btn">发送测试邮件</button>
+      <button id="btnMailClose" class="btn ghost">关闭</button>
+      <button id="btnMailSave" class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="schedModal" class="modal" style="display:none">
+  <div class="modal-box" style="width:540px">
+    <h3>定时抓取课程数据</h3>
+    <label>运行时间<input id="schWhen" placeholder="09:00（每天） 或 2026-12-10 09:00（一次性）"></label>
+    <label>任务名称（可留空）<input id="schName" placeholder="例如：选课开放抓取"></label>
+    <label>抓取类别</label>
+    <div class="caprow" style="gap:16px">
+      <label class="chk"><input type="checkbox" id="schTypeGg" checked> 公选课</label>
+      <label class="chk"><input type="checkbox" id="schTypeJh"> 计划选课</label>
+    </div>
+    <label class="chk"><input type="checkbox" id="schWatch"> 抓完自动开始蹲课（用当前蹲课清单）</label>
+    <div class="hint">到点会抓取课程列表并存成快照到 data/snapshots/，不影响正在进行的蹲课。<br>「09:00」= 每天 09:00；「2026-12-10 09:00」= 只跑一次。调度器在控制台进程里，关掉服务就不跑了。</div>
+    <div class="modal-actions">
+      <button id="btnCapNow" class="btn">立即抓取一次</button>
+      <button id="btnSchedClose" class="btn ghost">关闭</button>
+      <button id="btnSchedAdd" class="btn primary">添加定时任务</button>
+    </div>
+    <div id="schedMsg" class="msg"></div>
+    <h3 style="margin-top:4px">已有任务 <span id="schedCount" class="badge">0</span></h3>
+    <div id="schedList" class="targets" style="max-height:220px"></div>
+  </div>
+</div>
+
+<div id="histModal" class="modal" style="display:none">
+  <div class="modal-box" style="width:640px">
+    <h3>课程信息历史记录</h3>
+    <div class="hint">每次刷新课程、定时抓取都会自动存一份快照（最多保留 200 份）。<br>选课未开放时可以「载入调试」用历史数据测试界面，课程表会标注<b style="color:#fbbf24">调试模式</b>。</div>
+    <div class="caprow" style="margin:8px 0">
+      <label class="chk">类型
+        <select id="histType"><option value="">全部</option><option value="ggxxk">公选课</option><option value="bxqjhxk">计划选课</option></select>
+      </label>
+      <button id="btnHistSave" class="btn">记录当前快照</button>
+      <button id="btnHistClose" class="btn ghost" style="margin-left:auto">关闭</button>
+    </div>
+    <div id="histMsg" class="msg"></div>
+    <div id="histList" class="targets" style="max-height:330px"></div>
+  </div>
+</div>
+
+<div id="ttModal" class="modal" style="display:none">
+  <div class="modal-box" style="width:1180px;max-width:96vw">
+    <h3>课表 <span id="ttMeta" class="meta"></span></h3>
+    <div class="caprow" style="margin-bottom:8px">
+      <label class="chk">周次 <select id="ttWeek"><option value="0">全部</option></select></label>
+      <button id="btnTtRefresh" class="btn">刷新课表</button>
+      <span id="ttMsg" class="msg" style="margin-left:auto"></span>
+      <button id="btnTtClose" class="btn ghost">关闭</button>
+    </div>
+    <div id="ttWarn" class="ttwarn"></div>
+    <div id="ttWrap" class="ttwrap"></div>
+    <div class="hint">左侧为节次与对应时间（来自教务系统课表页）；选择某一周后只显示该周有课的课程。</div>
+  </div>
+</div>
+
+<script>
+var S = { courses: [], selected: {}, targets: [], watcher: null, loggedIn: false, account: '', filter: '', onlyAvail: false, debug: null };
+function $(id) { return document.getElementById(id); }
+function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x !== undefined && x !== null) e.textContent = String(x); return e; }
+function api(p, o) {
+  return fetch(p, o).then(function (r) {
+    return r.text().then(function (t) {
+      var j = {}; try { j = t ? JSON.parse(t) : {}; } catch (e) { j = { raw: t }; }
+      if (!r.ok) throw new Error(j.message || j.error || ('HTTP ' + r.status));
+      return j;
+    });
+  });
+}
+function post(p, body) { return api(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
+function fmtTime(ts) { var d = new Date(ts); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+
+function pushLog(level, message, ts) {
+  var box = $('logs');
+  var line = el('div', 'l-' + level, '[' + fmtTime(ts || Date.now()) + '] ' + message);
+  box.appendChild(line);
+  while (box.childNodes.length > 400) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function persist() {
+  try { localStorage.setItem('sztu_sel', JSON.stringify(S.selected)); } catch (e) {}
+}
+function restore() {
+  try { var v = localStorage.getItem('sztu_sel'); if (v) S.selected = JSON.parse(v) || {}; } catch (e) {}
+}
+
+function renderTargets() {
+  var ids = Object.keys(S.selected);
+  var host = $('targets');
+  host.innerHTML = '';
+  var keyed = {};
+  S.courses.forEach(function (c) { keyed[c.key] = c; });
+  var items = ids.map(function (id) { return keyed[id] || null; }).filter(Boolean);
+  if (!items.length) { host.appendChild(el('div', 'empty', '尚未选择课程（在左侧勾选）')); }
+  items.forEach(function (c) {
+    var row = el('div', 'titem');
+    row.appendChild(el('span', 'tn', c.name + '  [' + c.code + ']  ' + c.category));
+    var rm = el('span', 'rm', '移除');
+    rm.onclick = function () { delete S.selected[c.key]; persist(); renderCourses(); renderTargets(); };
+    row.appendChild(rm);
+    host.appendChild(row);
+  });
+  $('countSel').textContent = String(items.length);
+}
+
+function courseRow(c) {
+  var row = el('div', 'row' + (S.selected[c.key] ? ' sel' : ''));
+  var cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = !!S.selected[c.key];
+  cb.onchange = function () {
+    if (cb.checked) { S.selected[c.key] = true; row.classList.add('sel'); }
+    else { delete S.selected[c.key]; row.classList.remove('sel'); }
+    persist(); renderTargets();
+  };
+  row.appendChild(cb);
+  row.appendChild(el('div', 'c-name', c.name));
+  row.appendChild(el('div', 'c-code', c.code));
+  row.appendChild(el('div', 'c-teacher', c.teacher));
+  row.appendChild(el('div', 'c-time', c.time + (c.place ? (' @ ' + c.place) : '')));
+  row.appendChild(el('div', 'c-xk', (c.enrolled === null ? '?' : c.enrolled) + (c.capacity !== null ? ('/' + c.capacity) : '')));
+  var badge = el('div', 'badge-remain', c.remain === null ? '未知' : c.remain);
+  badge.classList.add(c.remain === null ? 'gray' : (c.remain > 0 ? 'green' : 'red'));
+  badge.setAttribute('data-ck', c.id || c.code || '');
+  row.appendChild(badge);
+  return row;
+}
+
+function updateBadges(list) {
+  if (!list || !list.length) return;
+  var byKey = {};
+  list.forEach(function (u) { if (u.id) byKey[u.id] = u; if (u.code) byKey[u.code] = u; });
+  var nodes = document.querySelectorAll('[data-ck]');
+  for (var i = 0; i < nodes.length; i++) {
+    var n = nodes[i];
+    var u = byKey[n.getAttribute('data-ck')];
+    if (!u) continue;
+    var v = u.remain;
+    n.textContent = (v === null || v === undefined) ? '未知' : String(v);
+    n.className = 'badge-remain ' + ((v === null || v === undefined) ? 'gray' : (v > 0 ? 'green' : 'red'));
+  }
+  S.courses.forEach(function (c) {
+    var u = byKey[c.id];
+    if (u) { c.remain = u.remain; c.enrolled = u.enrolled; c.capacity = u.capacity; }
+  });
+}
+
+function renderCourses() {
+  var host = $('courses');
+  host.innerHTML = '';
+  var f = (S.filter || '').toLowerCase();
+  var list = S.courses.filter(function (c) {
+    if (S.onlyAvail && !(c.remain === null || c.remain > 0)) return false;
+    if (!f) return true;
+    return ((c.name || '') + ' ' + (c.code || '') + ' ' + (c.teacher || '') + ' ' + (c.category || '') + ' ' + (c.unit || '')).toLowerCase().indexOf(f) >= 0;
+  });
+  $('listMeta').textContent = '共 ' + S.courses.length + ' 门，显示 ' + list.length + ' 门';
+  if (!list.length) { host.appendChild(el('div', 'empty', S.courses.length ? '没有匹配的课程' : '暂无课程数据，请先登录并点击“刷新课程”')); return; }
+  var groups = {};
+  list.forEach(function (c) { var k = c.category || '未分类'; if (!groups[k]) groups[k] = []; groups[k].push(c); });
+  Object.keys(groups).sort().forEach(function (k) {
+    var items = groups[k];
+    var box = el('div', 'cat');
+    var head = el('div', 'cathead');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = items.every(function (c) { return !!S.selected[c.key]; });
+    cb.onchange = function () {
+      items.forEach(function (c) { if (cb.checked) S.selected[c.key] = true; else delete S.selected[c.key]; });
+      persist(); renderCourses(); renderTargets();
+    };
+    head.appendChild(cb);
+    head.appendChild(el('span', 'catname', k));
+    head.appendChild(el('span', 'catcount', '共 ' + items.length + ' 门'));
+    var body = el('div', 'catbody');
+    head.onclick = function (ev) { if (ev.target !== cb) body.style.display = (body.style.display === 'none' ? '' : 'none'); };
+    box.appendChild(head);
+    items.forEach(function (c) { body.appendChild(courseRow(c)); });
+    box.appendChild(body);
+    host.appendChild(box);
+  });
+}
+
+function copyLogs() {
+  fetch('/api/logs').then(function (r) { return r.text(); }).then(function (t) {
+    var lines = t.split('\n').length;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(t).then(function () {
+        pushLog('sys', '诊断日志已复制到剪贴板（' + lines + ' 行），直接粘贴给开发者即可');
+      });
+    }
+    throw new Error('当前浏览器不支持剪贴板接口');
+  }).catch(function (e) {
+    pushLog('warn', '复制失败: ' + e.message + '，请点「下载日志」按钮');
+  });
+}
+$('btnCopyLog').onclick = copyLogs;
+$('btnDownloadLog').onclick = function () {
+  fetch('/api/logs').then(function (r) { return r.text(); }).then(function (t) {
+    var blob = new Blob([t], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'sztu-grabber-log.txt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }).catch(function (e) { pushLog('warn', '下载失败: ' + e.message); });
+};
+
+function checkIdentity(account) {
+  api('/api/identity').then(function (id) {
+    if (id && id.ok && id.name) {
+      S.who = id.name; S.whoRole = id.role || '';
+      setSession(true, account || S.account, id.name);
+      pushLog('good', '身份自检通过：' + id.name + '（' + (id.role || '') + '）—— 教务系统首页确认已登录');
+    } else {
+      pushLog('warn', '身份自检失败：没能从学生首页读到姓名，可能会话异常');
+    }
+  }).catch(function (e) { pushLog('warn', '身份自检失败: ' + e.message); });
+}
+$('sessionPill').onclick = function () { if (S.loggedIn) checkIdentity(S.account); };
+
+function applyWatcher(w) {
+  S.watcher = w;
+  if (!w) return;
+  var s = w.stats || {};
+  $('roundPill').textContent = (w.running ? '蹲课中' : '已停止') + ' · 第 ' + (s.rounds || 0) + ' 轮';
+  $('roundPill').className = 'pill ' + (w.running ? 'on' : 'gray');
+  $('stat').innerHTML = '';
+  var lines = [
+    ['状态', w.running ? '运行中' : (s.message || '已停止')],
+    ['轮询次数', s.rounds || 0],
+    ['上轮耗时', (s.lastMs || 0) + ' ms'],
+    ['当前间隔', (s.pollIntervalMs || 0) + ' ms'],
+    ['有名额课程', s.available || 0],
+    ['已抢到', s.grabbed || 0],
+    ['请求错误', s.errors || 0],
+  ];
+  lines.forEach(function (p) { var d = el('div', null, p[0] + '：'); d.appendChild(el('b', null, String(p[1]))); $('stat').appendChild(d); });
+  if (w.targets) {
+    w.targets.forEach(function (t) {
+      var row = document.querySelector('[data-tk="' + t.key + '"]');
+      if (row && t.grabbed) row.classList.add('done');
+    });
+  }
+}
+
+function setSession(loggedIn, account, name) {
+  S.loggedIn = loggedIn;
+  if (name) S.who = name;
+  if (!loggedIn) { S.who = ''; }
+  $('sessionPill').textContent = loggedIn
+    ? ('已登录 ' + (S.who ? S.who + ' · ' : '') + (account || ''))
+    : '未登录';
+  $('sessionPill').title = loggedIn && S.who ? ('教务系统已确认身份：' + S.who + '（点一下重新核验）') : '点一下核验登录身份';
+  $('sessionPill').className = 'pill ' + (loggedIn ? 'on' : 'off');
+  $('btnLogin').style.display = loggedIn ? 'none' : '';
+  $('btnLogout').style.display = loggedIn ? '' : 'none';
+}
+
+function refreshCourses(clearOnFail) {
+  hideDebug();
+  var q = $('search').value.trim();
+  $('listMeta').textContent = '正在加载课程…';
+  api('/api/courses?q=' + encodeURIComponent(q) + '&type=' + encodeURIComponent($('xkType').value)).then(function (r) {
+    if (!r.ok) {
+      $('listMeta').textContent = r.error || '加载失败';
+      if (r.sessionExpired) setSession(false, '');
+      if (clearOnFail) {
+        S.courses = [];
+        S.selected = {};
+        var host = $('courses');
+        host.innerHTML = '';
+        host.appendChild(el('div', 'empty', '已退出调试模式。但当前取不到实时课程数据：' + (r.error || '未知错误')));
+        renderTargets();
+      }
+      pushLog('warn', '获取实时课程失败：' + (r.error || '未知错误'));
+      return;
+    }
+    S.courses = r.courses || [];
+    S.courses.forEach(function (c) { c.key = c.id || c.code || c.name; });
+    renderCourses(); renderTargets();
+    if (r.round) { $('listMeta').textContent = (r.typeName || '') + ' · ' + r.round.name + ' · ' + S.courses.length + ' 门'; pushLog('sys', '选课批次：' + r.round.name + '（' + r.round.time + '）'); }
+    pushLog('sys', '已加载 ' + S.courses.length + ' 门课程（' + (r.typeName || '') + '）');
+  }).catch(function (e) {
+    $('listMeta').textContent = '加载失败: ' + e.message;
+    pushLog('err', '加载课程失败: ' + e.message);
+  });
+}
+
+function loadState() {
+  api('/api/state').then(function (r) {
+    setSession(r.loggedIn, r.account);
+    if (r.targets && r.targets.length) {
+      r.targets.forEach(function (t) { var k = t.key || t.id || t.code || t.name; if (k) S.selected[k] = true; });
+      persist(); renderTargets();
+    }
+    if (r.email) { S.email = r.email; }
+    if (r.identity && r.identity.ok && r.identity.name) { S.who = r.identity.name; S.whoRole = r.identity.role || ''; }
+    if (r.loggedIn && S.who) $('sessionPill').textContent = '已登录 ' + S.who + ' · ' + (r.account || '');
+    if (r.logPath) { $('logPathHint').textContent = '日志文件: ' + r.logPath; }
+    if (r.watcher) applyWatcher(r.watcher);
+    if (r.logs) r.logs.slice(-120).forEach(function (l) { pushLog(l.level, l.message, l.time); });
+  }).catch(function () {});
+}
+
+function setLoginTab(which) {
+  var isSms = which === 'sms';
+  var isSso = which === 'sso';
+  var isPwd = which === 'pwd';
+  $('tabSms').className = 'tab' + (isSms ? ' active' : '');
+  $('tabSso').className = 'tab' + (isSso ? ' active' : '');
+  $('tabPwd').className = 'tab' + (isPwd ? ' active' : '');
+  $('paneSms').style.display = isSms ? '' : 'none';
+  $('paneSso').style.display = isSso ? '' : 'none';
+  $('panePwd').style.display = isPwd ? '' : 'none';
+  $('btnDoLoginSms').style.display = isSms ? '' : 'none';
+  $('btnDoLoginSso').style.display = isSso ? '' : 'none';
+  $('btnDoLoginPwd').style.display = isPwd ? '' : 'none';
+}
+function openModal() {
+  $('modal').style.display = 'flex';
+  $('loginMsg').textContent = '';
+  $('smsMsg').textContent = '';
+  $('acc').value = $('acc').value || S.account || '';
+  $('smsAcc').value = $('smsAcc').value || S.account || '';
+  $('ssoAcc').value = $('ssoAcc').value || S.account || '';
+  $('ssoMsg').textContent = '';
+  refreshCaptcha();
+  setLoginTab('sms');
+}
+function closeModal() { $('modal').style.display = 'none'; }
+function refreshCaptcha() {
+  $('cap').src = '/api/captcha?t=' + Date.now();
+  $('code').value = '';
+}
+var smsTimer = null;
+function startSmsCountdown() {
+  var left = 60;
+  $('btnSendSms').disabled = true;
+  $('btnSendSms').textContent = left + 's';
+  if (smsTimer) clearInterval(smsTimer);
+  smsTimer = setInterval(function () {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(smsTimer); smsTimer = null;
+      $('btnSendSms').disabled = false;
+      $('btnSendSms').textContent = '发送验证码';
+      return;
+    }
+    $('btnSendSms').textContent = left + 's';
+  }, 1000);
+}
+$('tabSso').onclick = function () { setLoginTab('sso'); };
+$('tabSms').onclick = function () { setLoginTab('sms'); };
+$('tabPwd').onclick = function () { setLoginTab('pwd'); };
+$('cap').onclick = refreshCaptcha;
+$('btnCap').onclick = refreshCaptcha;
+$('btnLogin').onclick = openModal;
+$('btnCancel').onclick = closeModal;
+$('btnSendSms').onclick = function () {
+  var acc = $('smsAcc').value.trim();
+  if (!acc) { $('smsMsg').textContent = '请先输入学号'; return; }
+  $('smsMsg').textContent = '正在发送…';
+  $('smsCapRow').style.display = 'none';
+  post('/api/sso/send', { username: acc }).then(function (r) {
+    S.smsSent = !!r.ok;
+    if (r.ok) {
+      $('smsMsg').textContent = r.message || '短信验证码已发送，请查看手机';
+      startSmsCountdown();
+    } else {
+      $('smsMsg').textContent = '发送失败：' + (r.message || '未知原因') + '（通常是学校限流，等 1 分钟再试）';
+    }
+  }).catch(function (e) { $('smsMsg').textContent = '发送失败: ' + e.message; });
+};
+$('ssoCapImg').onclick = function () { $('ssoCapImg').src = '/api/sso/captcha?t=' + Date.now(); };
+$('btnDoLoginSso').onclick = function () {
+  var acc = $('ssoAcc').value.trim(), pwd = $('ssoPwd').value, cap = $('ssoCaptcha').value.trim();
+  if (!acc || !pwd) { $('ssoMsg').textContent = '请填写学号和密码'; return; }
+  if ($('ssoCapRow').style.display !== 'none' && !cap) { $('ssoMsg').textContent = '请输入图片中的图形验证码'; return; }
+  $('ssoMsg').textContent = '正在登录（统一认证）…';
+  post('/api/sso/password', { username: acc, password: pwd, captcha: cap }).then(function (r) {
+    if (!r.ok) {
+      $('ssoMsg').textContent = r.message || '登录失败';
+      if (r.needsCaptcha) {
+        $('ssoCapRow').style.display = '';
+        $('ssoCapImg').src = '/api/sso/captcha?t=' + Date.now();
+        $('ssoCaptcha').value = '';
+        $('ssoCaptcha').focus();
+      }
+      return;
+    }
+    setSession(true, r.account);
+    closeModal();
+    $('ssoPwd').value = '';
+    pushLog('sys', '登录成功（统一认证）：' + r.account);
+    checkIdentity(r.account);
+    refreshCourses();
+  }).catch(function (e) { $('ssoMsg').textContent = '登录失败: ' + e.message; });
+};
+$('smsCapImg').onclick = function () { $('smsCapImg').src = '/api/sso/captcha?t=' + Date.now(); };
+$('btnDoLoginSms').onclick = function () {
+  var acc = $('smsAcc').value.trim(), code = $('smsCode').value.trim();
+  var cap = $('smsCaptcha').value.trim();
+  if (!acc || !code) { $('smsMsg').textContent = '请填写学号和短信验证码'; return; }
+  if (!S.smsSent) { $('smsMsg').textContent = '请先点上面的「发送验证码」，收到短信后再登录'; return; }
+  if ($('smsCapRow').style.display !== 'none' && !cap) { $('smsMsg').textContent = '请输入图片中的图形验证码'; return; }
+  $('smsMsg').textContent = '正在登录…';
+  post('/api/sso/login', { username: acc, code: code, captcha: cap }).then(function (r) {
+    if (!r.ok) {
+      $('smsMsg').textContent = r.message || '登录失败';
+      if (r.needsCaptcha) {
+        $('smsCapRow').style.display = '';
+        $('smsCapImg').src = '/api/sso/captcha?t=' + Date.now();
+        $('smsCaptcha').value = '';
+        $('smsCaptcha').focus();
+      }
+      return;
+    }
+    setSession(true, r.account);
+    closeModal();
+    pushLog('sys', '登录成功（手机验证码）：' + r.account);
+    checkIdentity(r.account);
+    refreshCourses();
+  }).catch(function (e) { $('smsMsg').textContent = '登录失败: ' + e.message; });
+};
+$('btnDoLoginPwd').onclick = function () {
+  var acc = $('acc').value.trim(), pwd = $('pwd').value, code = $('code').value.trim();
+  if (!acc || !pwd || !code) { $('loginMsg').textContent = '请填写账号、密码和验证码'; return; }
+  $('loginMsg').textContent = '正在登录…';
+  post('/api/login', { account: acc, password: pwd, code: code }).then(function (r) {
+    if (!r.ok) { $('loginMsg').textContent = r.message || '登录失败'; refreshCaptcha(); return; }
+    setSession(true, r.account);
+    closeModal();
+    pushLog('sys', '登录成功：' + r.account);
+    checkIdentity(r.account);
+    refreshCourses();
+  }).catch(function (e) { $('loginMsg').textContent = '登录失败: ' + e.message; refreshCaptcha(); });
+};
+function schedTypes() {
+  var t = [];
+  if ($('schTypeGg').checked) t.push('ggxxk');
+  if ($('schTypeJh').checked) t.push('bxqjhxk');
+  return t.length ? t : ['ggxxk'];
+}
+function renderSchedule(jobs) {
+  var host = $('schedList');
+  host.innerHTML = '';
+  $('schedCount').textContent = String((jobs || []).length);
+  if (!jobs || !jobs.length) { host.appendChild(el('div', 'empty', '还没有定时任务')); return; }
+  jobs.forEach(function (j) {
+    var row = el('div', 'titem');
+    var txt = j.name + '　' + (j.mode === 'daily' ? '每天 ' + j.when : j.when)
+      + '　[' + j.types.map(function (t) { return t === 'ggxxk' ? '公选' : '计划'; }).join('+') + ']'
+      + (j.watch ? '　自动蹲课' : '')
+      + '　' + (j.done ? '已完成' : (j.enabled ? '下次 ' + j.nextAtText : '已暂停'));
+    var span = el('span', 'tn', txt);
+    if (j.lastResult) span.title = '上次结果: ' + j.lastResult;
+    row.appendChild(span);
+    var run = el('span', 'rm', '立即');
+    run.style.color = '#38bdf8';
+    run.onclick = function () {
+      post('/api/schedule', { action: 'run', id: j.id }).then(function () { $('schedMsg').textContent = '已触发，稍等看日志'; })
+        .catch(function (e) { $('schedMsg').textContent = e.message; });
+    };
+    row.appendChild(run);
+    var del = el('span', 'rm', '删除');
+    del.onclick = function () {
+      post('/api/schedule', { action: 'delete', id: j.id }).then(function (r) { renderSchedule(r.jobs); })
+        .catch(function (e) { $('schedMsg').textContent = e.message; });
+    };
+    row.appendChild(del);
+    host.appendChild(row);
+  });
+}
+function openSched() {
+  $('schedModal').style.display = 'flex';
+  $('schedMsg').textContent = '';
+  api('/api/schedule').then(function (r) { renderSchedule(r.jobs); }).catch(function () {});
+}
+$('btnSched').onclick = openSched;
+$('btnSchedClose').onclick = function () { $('schedModal').style.display = 'none'; };
+$('btnSchedAdd').onclick = function () {
+  var body = { when: $('schWhen').value.trim(), name: $('schName').value.trim(), types: schedTypes(), watch: $('schWatch').checked };
+  if (!body.when) { $('schedMsg').textContent = '请填写运行时间'; return; }
+  post('/api/schedule', body).then(function (r) {
+    if (!r.ok) { $('schedMsg').textContent = r.error || '添加失败'; return; }
+    $('schedMsg').textContent = '已添加';
+    $('schWhen').value = '';
+    $('schName').value = '';
+    renderSchedule(r.jobs);
+  }).catch(function (e) { $('schedMsg').textContent = '添加失败: ' + e.message; });
+};
+$('btnCapNow').onclick = function () {
+  $('schedMsg').textContent = '正在抓取…';
+  post('/api/capture', { types: schedTypes() }).then(function (r) {
+    $('schedMsg').textContent = (r.results || []).map(function (x) {
+      return x.ok ? (x.typeName + ': ' + x.total + ' 门，有余量 ' + x.withSpot + ' 门') : ('失败: ' + x.error);
+    }).join('　|　');
+    if (r.ok) refreshCourses();
+  }).catch(function (e) { $('schedMsg').textContent = '抓取失败: ' + e.message; });
+};
+
+var TT = null;
+function hideDebug() { S.debug = null; var b = $('debugBar'); if (b) b.style.display = 'none'; }
+function showDebugBar() {
+  if (!S.debug) { $('debugBar').style.display = 'none'; return; }
+  $('debugBar').style.display = 'flex';
+  $('debugInfo').textContent = '正在显示 ' + (S.debug.atText || '') + ' 的历史快照（' + (S.debug.typeName || '') + '，来源 ' + (S.debug.source || '-') + '），不是实时数据';
+}
+function backToLive() {
+  hideDebug();
+  S.courses = [];
+  S.selected = {};
+  var host = $('courses');
+  host.innerHTML = '';
+  host.appendChild(el('div', 'empty', '正在获取实时数据…'));
+  renderTargets();
+  refreshCourses(true);
+}
+$('btnLive').onclick = backToLive;
+
+function renderHist(items) {
+  var host = $('histList');
+  host.innerHTML = '';
+  if (!items || !items.length) { host.appendChild(el('div', 'empty', '还没有历史记录。刷新课程或定时抓取后会自动记录。')); return; }
+  items.forEach(function (e) {
+    var row = el('div', 'titem');
+    var span = el('span', 'tn', e.atText + '　' + (e.typeName || e.type) + '　' + e.total + ' 门 / 有余量 ' + e.withSpot + '　[' + (e.source || '') + ']');
+    span.title = e.id;
+    row.appendChild(span);
+    var load = el('span', 'rm', '载入调试');
+    load.style.color = '#38bdf8';
+    load.onclick = function () { loadHistory(e.id); };
+    row.appendChild(load);
+    var del = el('span', 'rm', '删除');
+    del.onclick = function () {
+      post('/api/history/delete', { id: e.id }).then(function (r) { renderHist(r.items); }).catch(function () {});
+    };
+    row.appendChild(del);
+    host.appendChild(row);
+  });
+}
+function loadHistList() {
+  var t = $('histType').value;
+  api('/api/history' + (t ? ('?type=' + encodeURIComponent(t)) : '')).then(function (r) {
+    renderHist(r.items || []);
+  }).catch(function (e) { $('histMsg').textContent = '加载失败: ' + e.message; });
+}
+function openHist() {
+  $('histModal').style.display = 'flex';
+  $('histMsg').textContent = '';
+  loadHistList();
+}
+function loadHistory(id) {
+  api('/api/history/item?id=' + encodeURIComponent(id)).then(function (r) {
+    if (!r.ok) { $('histMsg').textContent = r.error || '载入失败'; return; }
+    var snap = r.snapshot;
+    S.courses = (snap.courses || []).map(function (c) { c.key = c.id || c.code || c.name; return c; });
+    S.debug = { id: id, atText: snap.atText, source: snap.source, typeName: snap.typeName };
+    $('histModal').style.display = 'none';
+    renderCourses(); renderTargets(); showDebugBar();
+    pushLog('warn', '已进入调试模式：载入历史快照 ' + id);
+  }).catch(function (e) { $('histMsg').textContent = '载入失败: ' + e.message; });
+}
+$('btnHist').onclick = openHist;
+$('btnHistClose').onclick = function () { $('histModal').style.display = 'none'; };
+$('histType').onchange = loadHistList;
+$('btnHistSave').onclick = function () {
+  $('histMsg').textContent = '正在记录…';
+  post('/api/history/save', { type: $('xkType').value, typeName: $('xkType').selectedOptions[0].textContent }).then(function (r) {
+    $('histMsg').textContent = r.ok ? ('已记录 ' + r.entry.id) : (r.error || '记录失败');
+    renderHist(r.items || []);
+  }).catch(function (e) { $('histMsg').textContent = '记录失败: ' + e.message; });
+};
+
+function renderTt() {
+  var host = $('ttWrap');
+  host.innerHTML = '';
+  if (!TT || !TT.ok) { host.appendChild(el('div', 'empty', (TT && TT.error) ? ('课表加载失败: ' + TT.error) : '暂无课表数据')); return; }
+  var week = Number($('ttWeek').value) || 0;
+  var days = TT.days || [];
+  var tbl = document.createElement('table');
+  tbl.className = 'tt';
+  var thead = document.createElement('thead');
+  var hr = document.createElement('tr');
+  hr.appendChild(el('th', 'tt-time', '节次 / 时间'));
+  days.forEach(function (d) { hr.appendChild(el('th', null, d)); });
+  thead.appendChild(hr);
+  tbl.appendChild(thead);
+  var tbody = document.createElement('tbody');
+  (TT.periods || []).forEach(function (p) {
+    var row = document.createElement('tr');
+    var tc = el('td', 'tt-time');
+    tc.appendChild(el('div', null, p.label));
+    if (p.jc) tc.appendChild(el('div', null, '(' + p.jc + '小节)'));
+    if (p.start) tc.appendChild(el('div', null, p.start + '-' + p.end));
+    row.appendChild(tc);
+    var byDay = {};
+    (p.cells || []).forEach(function (c) { byDay[c.day] = c.courses; });
+    for (var d = 1; d <= days.length; d++) {
+      var td = document.createElement('td');
+      var list = byDay[d] || [];
+      var shown = 0;
+      list.forEach(function (cr) {
+        var on = !week || (cr.weeks || []).indexOf(week) >= 0;
+        var box = el('div', 'tt-course' + (on ? '' : ' dim'));
+        box.appendChild(el('b', null, cr.name));
+        if (cr.room) box.appendChild(el('small', null, cr.room));
+        if (cr.teacher) box.appendChild(el('small', null, cr.teacher));
+        if (cr.weeksText) box.appendChild(el('small', null, cr.weeksText));
+        box.title = cr.name + '\n' + (cr.classes || '') + '\n周次: ' + cr.weeksText + '\n教室: ' + cr.room + (cr.teacher ? '\n教师: ' + cr.teacher : '');
+        if (on) shown++;
+        td.appendChild(box);
+      });
+      if (!shown) td.appendChild(el('div', 'tt-week-empty', '·'));
+      row.appendChild(td);
+    }
+    tbody.appendChild(row);
+  });
+  tbl.appendChild(tbody);
+  host.appendChild(tbl);
+}
+function buildWeekOptions() {
+  var sel = $('ttWeek');
+  var cur = sel.value || '0';
+  var max = 20;
+  (TT.periods || []).forEach(function (p) {
+    (p.cells || []).forEach(function (c) {
+      (c.courses || []).forEach(function (cr) { (cr.weeks || []).forEach(function (w) { if (w > max) max = w; }); });
+    });
+  });
+  sel.innerHTML = '<option value="0">全部</option>';
+  for (var w = 1; w <= max; w++) {
+    var o = document.createElement('option');
+    o.value = String(w);
+    o.textContent = '第' + w + '周';
+    sel.appendChild(o);
+  }
+  sel.value = cur;
+}
+function openTt(force) {
+  $('ttModal').style.display = 'flex';
+  $('ttMsg').textContent = '正在获取最新课表…';
+  $('ttWarn').style.display = 'none';
+  var p = force ? post('/api/timetable/refresh', {}) : api('/api/timetable');
+  p.then(function (r) {
+    TT = r;
+    if (r.ok) {
+      var t = r.fetchedAt ? new Date(r.fetchedAt) : null;
+      var when = t ? t.toLocaleString('zh-CN', { hour12: false }) : '';
+      $('ttMeta').textContent = '（' + (r.count || 0) + ' 门课' + (when ? ' · 更新于 ' + when : '') + '）';
+      if (r.stale || r.cached) {
+        $('ttWarn').style.display = '';
+        $('ttWarn').textContent = '注意：当前显示的是【缓存课表】' + (when ? '（' + when + '）' : '') + '，不是实时数据。'
+          + (r.fetchError ? '刷新失败：' + r.fetchError + '。' : '')
+          + '点右上「刷新课表」重试。';
+      } else {
+        $('ttWarn').style.display = 'none';
+      }
+      $('ttMsg').textContent = '';
+      buildWeekOptions();
+    } else {
+      $('ttMsg').textContent = r.error || '加载失败';
+    }
+    renderTt();
+  }).catch(function (e) { $('ttMsg').textContent = '加载失败: ' + e.message; renderTt(); });
+}
+$('btnTt').onclick = function () { openTt(true); };
+$('btnTtRefresh').onclick = function () { openTt(true); };
+$('btnTtClose').onclick = function () { $('ttModal').style.display = 'none'; };
+$('ttWeek').onchange = renderTt;
+
+function openMail() {
+  $('mailModal').style.display = 'flex';
+  $('mailMsg').textContent = '';
+  api('/api/email').then(function (r) {
+    var e = r.email || {};
+    $('mailEnabled').checked = !!e.enabled;
+    $('mailHost').value = e.smtpHost || '';
+    $('mailPort').value = e.smtpPort || 465;
+    $('mailSecure').checked = e.secure !== false;
+    $('mailUser').value = e.user || '';
+    $('mailPass').value = '';
+    $('mailPass').placeholder = e.hasPass ? '已保存，留空表示不修改' : '邮箱授权码 / 密码';
+    $('mailTo').value = e.to || '';
+    $('mailOnError').checked = !!e.notifyOnError;
+  }).catch(function () {});
+}
+function mailPayload() {
+  return { email: {
+    enabled: $('mailEnabled').checked,
+    smtpHost: $('mailHost').value.trim(),
+    smtpPort: Number($('mailPort').value) || 465,
+    secure: $('mailSecure').checked,
+    user: $('mailUser').value.trim(),
+    pass: $('mailPass').value,
+    to: $('mailTo').value.trim(),
+    notifyOnError: $('mailOnError').checked
+  } };
+}
+$('btnMail').onclick = openMail;
+$('btnMailClose').onclick = function () { $('mailModal').style.display = 'none'; };
+$('btnMailSave').onclick = function () {
+  post('/api/email', mailPayload()).then(function () {
+    $('mailMsg').textContent = '已保存';
+    pushLog('sys', '邮件通知配置已保存');
+  }).catch(function (e) { $('mailMsg').textContent = '保存失败: ' + e.message; });
+};
+$('btnMailTest').onclick = function () {
+  $('mailMsg').textContent = '正在发送测试邮件…';
+  post('/api/email', mailPayload()).then(function () {
+    return post('/api/email/test', { to: $('mailTo').value.trim() });
+  }).then(function (r) {
+    $('mailMsg').textContent = r.message || (r.ok ? '已发送' : '发送失败');
+  }).catch(function (e) { $('mailMsg').textContent = '发送失败: ' + e.message; });
+};
+$('btnLogout').onclick = function () { post('/api/logout', {}).then(function () { setSession(false, ''); S.courses = []; renderCourses(); pushLog('sys', '已退出登录'); }); };
+$('btnRefresh').onclick = refreshCourses;
+$('xkType').onchange = function () { S.selected = {}; persist(); refreshCourses(); };
+$('search').oninput = function () { S.filter = $('search').value; renderCourses(); };
+$('onlyAvail').onchange = function () { S.onlyAvail = $('onlyAvail').checked; renderCourses(); };
+
+$('btnStart').onclick = function () {
+  var keyed = {};
+  S.courses.forEach(function (c) { keyed[c.key] = c; });
+  var items = Object.keys(S.selected).map(function (id) { return keyed[id]; }).filter(Boolean);
+  if (!items.length && S.targets && S.targets.length) items = S.targets;
+  if (!items.length) { alert('请先在左侧勾选要蹲的课程'); return; }
+  var targets = items.map(function (c) {
+    return { id: c.id, code: c.code, name: c.name, category: c.category, type: c.type || $('xkType').value, key: c.key || c.id || c.code || c.name };
+  });
+  post('/api/targets', { targets: targets })
+    .then(function () { return post('/api/watch', { action: 'start', intervalMs: Number($('interval').value) || 1000, type: $('xkType').value }); })
+    .then(function (r) { applyWatcher(r.watcher); pushLog('sys', '已开始蹲课，监控 ' + targets.length + ' 门课程'); })
+    .catch(function (e) { alert('启动失败: ' + e.message); });
+};
+$('btnStop').onclick = function () {
+  post('/api/watch', { action: 'stop' }).then(function (r) { applyWatcher(r.watcher); }).catch(function (e) { alert('停止失败: ' + e.message); });
+};
+
+function connectSse() {
+  var es = new EventSource('/api/events');
+  es.onmessage = function (ev) {
+    var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === 'log') pushLog(m.payload.level, m.payload.message, m.payload.time);
+    else if (m.type === 'status') applyWatcher(m.payload);
+    else if (m.type === 'session') setSession(!!m.payload.loggedIn, m.payload.account || '');
+    else if (m.type === 'courses') updateBadges(m.payload);
+    else if (m.type === 'schedule') renderSchedule(m.payload);
+    else if (m.type === 'capture') {
+      var rs = m.payload.results || [];
+      pushLog('sys', '定时抓取完成：' + rs.map(function (x) { return x.ok ? (x.typeName + ' ' + x.total + ' 门') : ('失败 ' + x.error); }).join(' | '));
+      if (rs.some(function (x) { return x.ok; })) refreshCourses();
+      if ($('schedModal').style.display !== 'none') openSched();
+    }
+    else if (m.type === 'grabbed') pushLog('good', '🎉 抢到课程: ' + m.payload.name + ' [' + m.payload.code + '] ' + m.payload.message);
+  };
+  es.onerror = function () {
+    $('roundPill').textContent = '本地服务已断开';
+    $('roundPill').className = 'pill off';
+    if (!S.sseWarned) { S.sseWarned = true; pushLog('err', '与本地控制台的连接已断开：终端窗口可能被关闭，请在终端重新运行 node src/cli.mjs ui'); }
+  };
+  es.onopen = function () { S.sseWarned = false; };
+}
+
+restore();
+loadState();
+connectSse();
+</script>
+</body>
+</html>

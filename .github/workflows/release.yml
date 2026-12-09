@@ -1,0 +1,47 @@
+name: Release
+
+# 打一个 v* 的 tag 就会自动打包并创建 Release
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Sanity check (syntax)
+        run: |
+          node -e "Promise.all(['./src/cli.mjs','./src/ui.mjs'].map(p=>import(p))).then(()=>console.log('模块加载正常'))"
+
+      - name: Build package
+        run: node scripts/build-release.mjs
+
+      - name: Create zip
+        run: |
+          cd dist
+          NAME=$(ls -d sztu-course-grabber-v* | head -1)
+          zip -r "${NAME}.zip" "${NAME}"
+          echo "ASSET=${NAME}.zip" >> "$GITHUB_ENV"
+          ls -lh "${NAME}.zip"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ env.ASSET }}
+          generate_release_notes: true
+          body: |
+            下载下面的 zip，解压后用 Node.js 18+ 运行即可（详见 README 的「安装」一节）。
+
+            本项目仅供学习研究使用，请遵守学校的选课管理规定。

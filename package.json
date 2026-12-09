@@ -1,0 +1,39 @@
+{
+  "name": "sztu-course-grabber",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "深圳技术大学 强智教务系统 公选课实时蹲课/抢课工具（按类别选择 + 邮件通知 + 定时抓取 + 课程表）",
+  "main": "src/cli.mjs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "sztu",
+    "jwxt",
+    "course-grabber",
+    "nodejs"
+  ],
+  "scripts": {
+    "ui": "node src/cli.mjs ui",
+    "login": "node src/cli.mjs login",
+    "sso-login": "node src/cli.mjs sso-login",
+    "sms-login": "node src/cli.mjs sms-login",
+    "list": "node src/cli.mjs list",
+    "picks": "node src/cli.mjs picks",
+    "check": "node src/cli.mjs check",
+    "watch": "node src/cli.mjs watch",
+    "capture": "node src/cli.mjs capture",
+    "schedule": "node src/cli.mjs schedule",
+    "history": "node src/cli.mjs history",
+    "whoami": "node src/cli.mjs whoami",
+    "mail": "node src/cli.mjs mail",
+    "mail-test": "node src/cli.mjs mail-test",
+    "dump": "node src/cli.mjs dump",
+    "logout": "node src/cli.mjs logout",
+    "selftest": "node selftest.mjs",
+    "build": "node scripts/build-release.mjs"
+  },
+  "dependencies": {}
+}
