@@ -15,7 +15,7 @@
 
 ## 说明
 
-GitHub 的 Contributors 统计只认「提交邮箱已绑定 GitHub 账号」的作者。本项目以 AUTHORS.md
+本项目以 AUTHORS.md
 和提交信息中的 Co-authored-by 记录协作情况。
 
 使用本项目请遵守仓库 README 中的「注意事项与免责」。
