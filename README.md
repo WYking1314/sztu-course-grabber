@@ -447,16 +447,6 @@ node selftest.mjs 覆盖编码、选课参数解析、字段归一化、定时�
 
 详细分工见 [AUTHORS.md](AUTHORS.md)。
 
-GitHub 的 Contributors 列表只统计「提交邮箱已绑定 GitHub 账号」的作者。若希望头像出现在
-列表中，请用自己 GitHub 账号的邮箱提交：
-
-    git config user.name "WYking1314"
-    git config user.email "你的GitHub邮箱"
-    git commit --amend --reset-author --no-edit
-    git tag -f v1.0.0
-
-AI 协作者没有对应的 GitHub 账号，不会出现在 Contributors 图中，以 AUTHORS.md 与提交信息里的
-Co-authored-by 形式记录。
 
 ## 附录 A 术语表
 
